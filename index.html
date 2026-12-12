@@ -67,6 +67,18 @@ h1 b { font-weight: 700; color: var(--accent); }
 /* section head */
 .sec { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); font-family: var(--font-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 28px; }
 
+/* tabs */
+.tabs { display: flex; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; margin-bottom: 28px; overflow-x: auto; }
+.tab { appearance: none; background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 10px 18px; cursor: pointer; font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; transition: color .2s, border-color .2s, background .2s; }
+.tab span { font-size: 11px; padding: 1px 6px; border: 1px solid var(--line); }
+.tab:hover { color: var(--text); border-color: var(--muted); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tab[aria-selected="true"] { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.tab[aria-selected="true"] span { border-color: var(--accent); }
+.empty { padding: 56px 20px 96px; text-align: center; border: 1px dashed var(--line); color: var(--muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 80px; }
+.empty b { display: block; font-family: var(--font-display); font-weight: 500; font-size: 1.1rem; letter-spacing: -.01em; text-transform: none; color: var(--text); margin-bottom: 8px; }
+[hidden] { display: none !important; }
+
 /* cards */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; padding-bottom: 80px; }
 .card { position: relative; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); color: inherit; text-decoration: none; transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .25s; }
@@ -121,20 +133,25 @@ footer a { color: var(--accent); }
     </div>
   </section>
 
-  <div class="sec"><span>Available now</span><span>Select a title</span></div>
-  <main class="cards" id="cards"></main>
+  <div class="tabs" role="tablist" aria-label="Launch Bay sections" id="tabs"></div>
+  <main id="panels"></main>
 </div>
 
 <footer>Built by <a href="#" id="author">Your Name</a> / Hosted on GitHub</footer>
 
 <script>
 /* ===== EDIT HERE =====
+   cat:  which tab the card lives in: "games" (default) or "utilities".
    url:  link to the hosted game (GitHub Pages or repo)
    img:  path to your screenshot, e.g. "screenshots/gunship.jpg" (16:9 works best).
          If the file is missing, a generated placeholder shows instead. */
 const PROFILE_URL = "#";
 const AUTHOR = "Your Name";
 const MODEL = "Opus 5.5 / Sonnet 5.5"; /* default for every card; override per game with model: "..." */
+const TABS = [
+  { id: "games",     label: "Games" },
+  { id: "utilities", label: "Utilities" }
+];
 const GAMES = [
   { title: "Christmas Up", tag: "Climbing game", desc: "Guide an elf up a towering Christmas world, starting from Gingerbread Village.", tags: ["Platformer", "Christmas"], url: "https://5panners.github.io/christmas-up/", img: "screenshots/christmas-up.jpg", up: "2026-12-09T10:49:00Z" },
   { title: "Dirt Buggy", tag: "Buggy racing", desc: "Eight-car buggy racing on the Red Clay Oval, with a packed grandstand.", tags: ["Racing", "Dirt"], url: "https://5panners.github.io/dirt-buggy/", img: "screenshots/dirt-buggy.jpg", up: "2026-12-08T14:11:00Z" },
@@ -155,7 +172,6 @@ const fmtUp = u => { if (!u) return "Not uploaded yet"; const d = new Date(u); r
 document.getElementById("gh-link").href = PROFILE_URL;
 document.getElementById("author").href = PROFILE_URL;
 document.getElementById("author").textContent = AUTHOR;
-document.getElementById("count").textContent = String(GAMES.length).padStart(2, "0");
 
 /* generated 16:9 placeholder: a low-poly horizon with a grid and a label */
 function placeholder(i, label) {
@@ -180,11 +196,11 @@ function placeholder(i, label) {
 }
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-document.getElementById("cards").innerHTML = GAMES.map((g, i) => `
-  <a class="card" style="--i:${i}" href="${esc(g.url)}" target="_blank" rel="noopener" aria-label="Launch ${esc(g.title)}">
+const card = (g, n, gi) => `
+  <a class="card" style="--i:${n}" href="${esc(g.url)}" target="_blank" rel="noopener" aria-label="Launch ${esc(g.title)}">
     <div class="shot">
-      <span class="idx">${String(i + 1).padStart(2, "0")} / ${esc(g.tag)}</span>
-      <img src="${esc(g.img)}" alt="Screenshot of ${esc(g.title)}" loading="lazy" data-i="${i}">
+      <span class="idx">${String(n + 1).padStart(2, "0")} / ${esc(g.tag)}</span>
+      <img src="${esc(g.img)}" alt="Screenshot of ${esc(g.title)}" loading="lazy" data-i="${gi}">
     </div>
     <div class="body">
       <h2>${esc(g.title)}</h2>
@@ -192,11 +208,44 @@ document.getElementById("cards").innerHTML = GAMES.map((g, i) => `
       <div class="tags">${g.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
       <div class="meta">
         <div class="model">Model: ${esc(g.model || MODEL)}</div>
-      <div class="up">${g.up ? "Uploaded " : ""}<time${g.up ? ` datetime="${esc(g.up)}"` : ""}>${fmtUp(g.up)}</time></div>
+        <div class="up">${g.up ? "Uploaded " : ""}<time${g.up ? ` datetime="${esc(g.up)}"` : ""}>${fmtUp(g.up)}</time></div>
       </div>
       <div class="go"><span>Launch</span><i>&rarr;</i></div>
     </div>
-  </a>`).join("");
+  </a>`;
+const inTab = id => GAMES.filter(g => (g.cat || "games") === id);
+document.getElementById("count").textContent = String(inTab("games").length).padStart(2, "0");
+
+const tabsEl = document.getElementById("tabs"), panelsEl = document.getElementById("panels");
+tabsEl.innerHTML = TABS.map(t => `<button class="tab" role="tab" type="button" id="tab-${t.id}" aria-controls="panel-${t.id}" data-tab="${t.id}">${esc(t.label)}<span>${String(inTab(t.id).length).padStart(2, "0")}</span></button>`).join("");
+panelsEl.innerHTML = TABS.map(t => {
+  const list = inTab(t.id);
+  const body = list.length
+    ? `<div class="cards">${list.map((g, n) => card(g, n, GAMES.indexOf(g))).join("")}</div>`
+    : `<div class="empty"><b>Nothing here yet</b>${esc(t.label)} will appear here soon</div>`;
+  return `<section role="tabpanel" id="panel-${t.id}" aria-labelledby="tab-${t.id}" hidden>${body}</section>`;
+}).join("");
+
+function showTab(id, push) {
+  if (!TABS.some(t => t.id === id)) id = TABS[0].id;
+  TABS.forEach(t => {
+    const on = t.id === id;
+    const b = document.getElementById("tab-" + t.id);
+    b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
+    document.getElementById("panel-" + t.id).hidden = !on;
+  });
+  if (push && location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+}
+tabsEl.addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) showTab(b.dataset.tab, true); });
+tabsEl.addEventListener("keydown", e => {
+  const i = TABS.findIndex(t => t.id === document.activeElement.dataset.tab);
+  if (i < 0 || !["ArrowRight", "ArrowLeft"].includes(e.key)) return;
+  const next = TABS[(i + (e.key === "ArrowRight" ? 1 : -1) + TABS.length) % TABS.length].id;
+  showTab(next, true); document.getElementById("tab-" + next).focus();
+});
+addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1));
+
 document.querySelectorAll(".shot img").forEach(img => {
   const i = +img.dataset.i;
   img.addEventListener("error", () => { img.onerror = null; img.src = placeholder(i, GAMES[i].title); }, { once: true });
