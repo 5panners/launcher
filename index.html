@@ -52,6 +52,7 @@ body {
 /* top bar */
 .bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 0; font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .bar .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 10px; box-shadow: 0 0 12px var(--accent); animation: pulse 2.4s ease-in-out infinite; }
+.bar .build { margin-left: 6px; opacity: .75; font-variant-numeric: tabular-nums; }
 .bar a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
 .bar a:hover, .bar a:focus-visible { color: var(--accent); border-color: var(--accent); }
 
@@ -118,7 +119,7 @@ footer a { color: var(--accent); }
 
 <div class="wrap">
   <header class="bar">
-    <span><span class="dot"></span>Launch Bay / Online</span>
+    <span><span class="dot"></span>Launch Bay / Online <span class="build" id="build"></span></span>
     <a href="#" id="gh-link" target="_blank" rel="noopener">GitHub profile</a>
   </header>
 
@@ -147,6 +148,7 @@ footer a { color: var(--accent); }
          If the file is missing, a generated placeholder shows instead. */
 const PROFILE_URL = "#";
 const AUTHOR = "Your Name";
+const BUILD = 38; /* bumped on every push */
 const MODEL = "Opus 5.5 / Sonnet 5.5"; /* default for every card; override per game with model: "..." */
 const TABS = [
   { id: "games",     label: "Games" },
@@ -172,6 +174,7 @@ const GAMES = [
 GAMES.sort((a, b) => (b.up ? Date.parse(b.up) : -Infinity) - (a.up ? Date.parse(a.up) : -Infinity));
 const fmtUp = u => { if (!u) return "Not uploaded yet"; const d = new Date(u); return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase() + " / " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
 
+document.getElementById("build").textContent = "\u00b7 Build " + BUILD;
 document.getElementById("gh-link").href = PROFILE_URL;
 document.getElementById("author").href = PROFILE_URL;
 document.getElementById("author").textContent = AUTHOR;
